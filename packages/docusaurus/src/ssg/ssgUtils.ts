@@ -57,7 +57,14 @@ export async function writeStaticFile({
   params: SSGParams;
 }): Promise<void> {
   function removeBaseUrl(p: string, baseUrl: string): string {
-    return baseUrl === '/' ? p : p.replace(new RegExp(`^${baseUrl}`), '/');
+    // Strip the baseUrl as a literal prefix, not as a regular expression:
+    // a baseUrl may contain RegExp metacharacters (e.g. `/v2.0/`, `/a+b/`),
+    // which would otherwise match the wrong prefix, fail to match at all,
+    // or throw for an unterminated group (e.g. `/foo(/`).
+    // This also avoids compiling a new RegExp for every rendered page.
+    return baseUrl === '/' || !p.startsWith(baseUrl)
+      ? p
+      : `/${p.slice(baseUrl.length)}`;
   }
 
   const filename = pathnameToFilename({
